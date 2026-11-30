@@ -22,14 +22,21 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   try {
     await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
   } catch (error) {
-    if (error instanceof APIError) {
-      const message =
-        error.status === "TOO_MANY_REQUESTS"
-          ? "Demasiados intentos. Esperá un minuto y probá de nuevo."
-          : "Email o contraseña incorrectos.";
-      return { status: "error", message, values: { email } };
+    if (error instanceof APIError && error.status === "TOO_MANY_REQUESTS") {
+      return { status: "error", message: "Demasiados intentos. Esperá un minuto y probá de nuevo.", values: { email } };
     }
-    throw error;
+    // Solo este código significa datos incorrectos (el mismo estado 401 también lo usa,
+    // por ejemplo, un error al guardar la sesión en la base).
+    if (error instanceof APIError && error.body?.code === "INVALID_EMAIL_OR_PASSWORD") {
+      return { status: "error", message: "Email o contraseña incorrectos.", values: { email } };
+    }
+    // Cualquier otra cosa es un problema del servidor: queda en los logs (Vercel → Logs).
+    console.error("[login] No se pudo iniciar sesión:", error);
+    return {
+      status: "error",
+      message: "No se pudo iniciar sesión por un problema del servidor. Probá de nuevo en un rato.",
+      values: { email },
+    };
   }
 
   redirect("/");

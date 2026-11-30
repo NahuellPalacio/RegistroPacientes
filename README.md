@@ -1,4 +1,4 @@
-# Sistema Ile
+# PagitoPacientes
 
 App para registrar pacientes, sesiones y pagos de un consultorio de psicología, y ver de un vistazo quién debe y cuánto. Funciona en el celular (se instala en la pantalla de inicio) y en la compu.
 
@@ -40,13 +40,14 @@ Otros comandos: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`
    - `BETTER_AUTH_URL`: la URL de la app, por ejemplo `https://sistema-ile.vercel.app`.
    - **No** definir `DATABASE_POOL_MAX` (es solo para la base local).
 5. Deployar. El script `vercel-build` aplica las migraciones automáticamente.
-6. Crear la cuenta de acceso apuntando a la base de producción:
+6. Crear la cuenta de acceso **en la base de producción** (desde la carpeta del proyecto, en cualquier terminal):
    ```bash
-   DATABASE_URL="<connection string de Neon>" npm run user -- create
+   npm run user:prod -- create
    ```
+   Pide que pegues la `DATABASE_URL` de Neon (Vercel → proyecto → **Storage** → la base → pestaña **.env.local** → **Show secret**). No la guarda en ningún lado. Antes de crear la cuenta muestra en qué base va a escribir (tiene que decir `PRODUCCIÓN (Neon) → ep-….neon.tech`) y pide confirmación. Al final verifica que la cuenta haya quedado guardada.
 7. Abrir la URL en el celular → menú del navegador → **Agregar a pantalla de inicio**.
 
-Para cambiar la contraseña más adelante: `npm run user -- password` (con la misma `DATABASE_URL`).
+Para ver las cuentas o cambiar la contraseña más adelante: `npm run user:prod -- list` y `npm run user:prod -- password`. Sin `:prod` (`npm run user -- …`), los mismos comandos trabajan sobre la base local.
 
 ## Privacidad
 

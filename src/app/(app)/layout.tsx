@@ -18,7 +18,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-4">
           <Link href="/" className="-ml-1 flex items-center gap-2.5 rounded-lg px-1 py-1 font-semibold tracking-tight">
             <BrandMark />
-            Sistema Ile
+            PagitoPacientes
           </Link>
           <Suspense fallback={<NavLinks variant="top" />}>
             <MainNav variant="top" />

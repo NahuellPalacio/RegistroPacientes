@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Sistema Ile
+# PagitoPacientes
 
 App web (PWA) para que una psicóloga registre pacientes, sesiones y pagos, y vea quién le debe. Un solo usuario por cuenta, uso principal desde el celular. Interfaz en español rioplatense; código en inglés.
 
@@ -19,8 +19,8 @@ npm run build
 npm run db:local       # levanta Postgres local (prisma dev) en el puerto 51214
 npm run db:migrate     # crea/aplica migraciones en desarrollo (después: npx prisma generate y reiniciar dev)
 npm run db:seed        # datos demo: demo@sistemaile.local / demo-demo-123 (solo localhost)
-npm run user -- create # crea una cuenta (no hay registro público)
-npm run user -- password
+npm run user -- create | password | list       # cuentas en la base LOCAL (no hay registro público)
+npm run user:prod -- create | password | list  # lo mismo en PRODUCCIÓN: pide pegar la DATABASE_URL de Neon
 ```
 
 ## Estructura
@@ -66,6 +66,8 @@ npm run user -- password
 - **Vitest en Windows**: falla con "failed to find the current suite" si el directorio actual empieza con `c:\` en minúscula (pasa en Git Bash). Correrlo desde `C:\...` (PowerShell lo hace bien).
 - **Prisma 7 y el servidor de desarrollo**: `migrate dev` ya no regenera el cliente; correr `npx prisma generate`. Además `db` es un singleton en `globalThis`, así que después de cambiar el schema hay que reiniciar `npm run dev` (si no, sigue con el cliente viejo).
 - **Migraciones locales**: la base de `prisma dev` es `template1`, así que la base sombra no puede crearse copiándola; `SHADOW_DATABASE_URL` apunta a la base sombra que trae `prisma dev` (puerto 51215).
+- **Cuentas en producción**: usar siempre `npm run user:prod`. No pasar `DATABASE_URL` por la terminal: si la variable no llega (sintaxis de otra shell, otra ventana), el script usa la base local del `.env` y la cuenta queda en la compu, no en Neon (pasó el 30/11/2026).
+- **Base local `prisma dev`** es PGlite: una sola base. Cualquier nombre de base en la URL apunta a la misma, y `CREATE DATABASE` no crea una base aparte de verdad.
 - **Base local `prisma dev`**: corta conexiones con varias en paralelo; por eso `DATABASE_POOL_MAX=1` en `.env` local. Para `psql` usar `PGSSLMODE=disable`. Correr el seed con el servidor levantado puede cortarle las conexiones: reiniciar `next` si aparecen errores P1017.
 - **Navegación con `<Activity>`**: Next mantiene montadas (ocultas) las páginas visitadas. En tests de navegador, usar selectores `:visible` también para botones, títulos y campos (`main:visible`, `button[type=submit]:visible`, `h1:visible`): si no, pueden agarrar los de una pantalla oculta.
 - **Tests de navegador y carga inicial**: después de un `page.goto`, esperar `networkidle` antes de cambiar campos que disparan lógica (p. ej. la fecha de la sesión): si React todavía no hidrató, no se entera del cambio. Con animaciones (meses, transiciones), esperar ~500 ms antes de leer el texto.

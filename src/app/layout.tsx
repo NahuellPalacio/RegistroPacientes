@@ -5,10 +5,10 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Sistema Ile", template: "%s · Sistema Ile" },
+  title: { default: "PagitoPacientes", template: "%s · PagitoPacientes" },
   description: "Seguimiento de sesiones y pagos de pacientes",
-  applicationName: "Sistema Ile",
-  appleWebApp: { capable: true, title: "Sistema Ile", statusBarStyle: "default" },
+  applicationName: "PagitoPacientes",
+  appleWebApp: { capable: true, title: "PagitoPacientes", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],

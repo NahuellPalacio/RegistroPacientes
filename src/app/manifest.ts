@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 // Permite "instalar" la app en la pantalla de inicio del celular.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Sistema Ile",
-    short_name: "Sistema Ile",
+    name: "PagitoPacientes",
+    short_name: "PagitoPacientes",
     description: "Seguimiento de sesiones y pagos de pacientes",
     lang: "es-AR",
     start_url: "/",
