@@ -1,0 +1,185 @@
+// Esquema de datos de SistemaIle.
+// Convenciones:
+// - Montos en centavos (Int). Ver src/lib/money.ts.
+// - Fechas de sesiones y pagos como DATE (sin hora). Ver src/lib/dates.ts.
+// - Toda tabla de negocio lleva userId y toda consulta filtra por él.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Negocio ────────────────────────────────────────────────────────────────
+
+model Patient {
+  id         String   @id @default(cuid())
+  userId     String
+  firstName  String
+  lastName   String
+  phone      String?
+  email      String?
+  /// Valor vigente por sesión, en centavos. Es una copia del último valor de
+  /// `fees` (el historial); se recalcula al cargar o borrar un valor.
+  /// Las sesiones guardan su propia copia.
+  sessionFee Int
+  active     Boolean  @default(true)
+  /// Solo notas administrativas. No guardar información clínica.
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fees         PatientFee[]
+  appointments Appointment[]
+  payments     Payment[]
+
+  @@index([userId, active])
+  @@map("patient")
+}
+
+/// Historial del valor por sesión de un paciente (cada actualización de honorarios).
+model PatientFee {
+  id        String   @id @default(cuid())
+  userId    String
+  patientId String
+  /// Valor por sesión en centavos.
+  fee       Int
+  /// Día desde el que rige este valor. Nunca es una fecha futura.
+  validFrom DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, validFrom])
+  @@index([userId, patientId])
+  @@map("patient_fee")
+}
+
+/// "Sesión" en la interfaz. Se llama Appointment para no chocar con la tabla
+/// `session` de autenticación.
+model Appointment {
+  id        String            @id @default(cuid())
+  userId    String
+  patientId String
+  date      DateTime          @db.Date
+  /// Valor de esta sesión en centavos (copia del valor del paciente al registrarla).
+  fee       Int
+  status    AppointmentStatus @default(ATTENDED)
+  notes     String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([userId, patientId, date])
+  @@map("appointment")
+}
+
+enum AppointmentStatus {
+  /// Asistió: se cobra.
+  ATTENDED
+  /// Faltó sin aviso: se cobra.
+  NO_SHOW_CHARGED
+  /// Cancelada: no se cobra.
+  CANCELLED
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  userId    String
+  patientId String
+  date      DateTime      @db.Date
+  /// Monto en centavos.
+  amount    Int
+  method    PaymentMethod @default(TRANSFER)
+  notes     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([userId, patientId, date])
+  @@map("payment")
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  MERCADO_PAGO
+  OTHER
+}
+
+// ─── Autenticación (tablas que usa Better Auth) ─────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  patients     Patient[]
+  patientFees  PatientFee[]
+  appointments Appointment[]
+  payments     Payment[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
