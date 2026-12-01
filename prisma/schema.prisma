@@ -32,10 +32,11 @@ model Patient {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   fees         PatientFee[]
   appointments Appointment[]
   payments     Payment[]
+  monthColors  PatientMonthColor[]
 
   @@index([userId, active])
   @@map("patient")
@@ -58,6 +59,27 @@ model PatientFee {
   @@unique([patientId, validFrom])
   @@index([userId, patientId])
   @@map("patient_fee")
+}
+
+/// Color que eligió el usuario para un mes en la ficha de un paciente ("Mes a mes"),
+/// para distinguir los meses de un vistazo. Sin fila = sin color.
+model PatientMonthColor {
+  id        String   @id @default(cuid())
+  userId    String
+  patientId String
+  /// "YYYY-MM"
+  month     String
+  /// Clave de la paleta (ver src/features/patients/month-colors.ts).
+  color     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, month])
+  @@index([userId, patientId])
+  @@map("patient_month_color")
 }
 
 /// "Sesión" en la interfaz. Se llama Appointment para no chocar con la tabla
@@ -98,6 +120,9 @@ model Payment {
   /// Monto en centavos.
   amount    Int
   method    PaymentMethod @default(TRANSFER)
+  /// Mes al que corresponde el pago ("YYYY-MM"): cubre primero las sesiones de ese mes
+  /// y lo que sobra va a la deuda más vieja. Null = va directo a la deuda más vieja.
+  forMonth  String?
   notes     String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
@@ -129,10 +154,11 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  patients     Patient[]
-  patientFees  PatientFee[]
-  appointments Appointment[]
-  payments     Payment[]
+  patients           Patient[]
+  patientFees        PatientFee[]
+  patientMonthColors PatientMonthColor[]
+  appointments       Appointment[]
+  payments           Payment[]
 
   @@map("user")
 }

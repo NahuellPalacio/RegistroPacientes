@@ -5,7 +5,8 @@ import { parseARS } from "./money";
 
 /** Estado que devuelve una Server Action a su formulario. */
 export type FormState = {
-  status: "idle" | "error";
+  /** "success" solo lo usan las acciones que no redirigen (por ejemplo, desde un diálogo). */
+  status: "idle" | "error" | "success";
   message?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   /** Lo que envió el usuario, para no perderlo si hay errores. */
@@ -74,3 +75,12 @@ export const notFutureDateField = isoDateField.refine((date) => date <= todayISO
 });
 
 export const idField = z.string().min(1, "Elegí una opción");
+
+/** Mes como "YYYY-MM". */
+export const monthField = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido");
+
+/** Mes opcional: vacío → null. */
+export const optionalMonthField = z
+  .union([z.literal(""), monthField])
+  .optional()
+  .transform((v) => v || null);

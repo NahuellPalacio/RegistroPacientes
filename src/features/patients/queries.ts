@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { dateToISO } from "@/lib/dates";
 import { getBalancesByPatient } from "@/features/balances/queries";
 import type { FeeEntry } from "./fees";
+import { isMonthColor, type MonthColor } from "./month-colors";
 
 export function fullName(p: { firstName: string; lastName: string }) {
   return `${p.firstName} ${p.lastName}`;
@@ -55,6 +56,16 @@ export async function getPatientFees(userId: string, patientId: string) {
     where: { userId, patientId },
     orderBy: { validFrom: "desc" },
   });
+}
+
+/** Colores elegidos para los meses de un paciente ("YYYY-MM" → color). */
+export async function getMonthColors(userId: string, patientId: string): Promise<Record<string, MonthColor>> {
+  const rows = await db.patientMonthColor.findMany({
+    where: { userId, patientId },
+    select: { month: true, color: true },
+  });
+  // Un color que ya no está en la paleta se ignora (el mes queda sin color).
+  return Object.fromEntries(rows.filter((r) => isMonthColor(r.color)).map((r) => [r.month, r.color as MonthColor]));
 }
 
 /**

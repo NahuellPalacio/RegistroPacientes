@@ -13,24 +13,48 @@ async function patientBelongsTo(userId: string, patientId: string) {
   return (await db.patient.count({ where: { id: patientId, userId } })) > 0;
 }
 
-export async function createPayment(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser();
+/** Valida el formulario de pago y que el paciente sea del usuario. */
+async function parsePayment(userId: string, formData: FormData) {
   const values = formValues(formData);
   const parsed = paymentSchema.safeParse(values);
-  if (!parsed.success) return validationError(parsed.error, values);
+  if (!parsed.success) return { error: validationError(parsed.error, values) };
 
   const { patientId, date, ...rest } = parsed.data;
-  if (!(await patientBelongsTo(user.id, patientId))) {
-    return { status: "error", message: "No se encontró el paciente.", values };
+  if (!(await patientBelongsTo(userId, patientId))) {
+    return { error: { status: "error", message: "No se encontró el paciente.", values } satisfies FormState };
   }
+  return { values, data: { ...rest, patientId, date: isoToDate(date) } };
+}
 
-  await db.payment.create({
-    data: { ...rest, patientId, date: isoToDate(date), userId: user.id },
-  });
+export async function createPayment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const result = await parsePayment(user.id, formData);
+  if (result.error) return result.error;
+
+  await db.payment.create({ data: { ...result.data, userId: user.id } });
 
   revalidateAll();
   await flash("payment-created");
-  redirect(`/pacientes/${patientId}`);
+  redirect(`/pacientes/${result.data.patientId}`);
+}
+
+/**
+ * Pago cargado desde un mes de la ficha del paciente (diálogo): no cambia de pantalla.
+ * Exige el mes, para que el pago quede asignado a ese mes.
+ */
+export async function createMonthPayment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const result = await parsePayment(user.id, formData);
+  if (result.error) return result.error;
+  if (!result.data.forMonth) {
+    return { status: "error", message: "Falta el mes del pago.", values: result.values };
+  }
+
+  await db.payment.create({ data: { ...result.data, userId: user.id } });
+
+  revalidateAll();
+  await flash("payment-created");
+  return { status: "success" };
 }
 
 export async function updatePayment(
@@ -39,24 +63,18 @@ export async function updatePayment(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
-  const values = formValues(formData);
-  const parsed = paymentSchema.safeParse(values);
-  if (!parsed.success) return validationError(parsed.error, values);
-
-  const { patientId, date, ...rest } = parsed.data;
-  if (!(await patientBelongsTo(user.id, patientId))) {
-    return { status: "error", message: "No se encontró el paciente.", values };
-  }
+  const result = await parsePayment(user.id, formData);
+  if (result.error) return result.error;
 
   const { count } = await db.payment.updateMany({
     where: { id, userId: user.id },
-    data: { ...rest, patientId, date: isoToDate(date) },
+    data: result.data,
   });
-  if (count === 0) return { status: "error", message: "No se encontró el pago.", values };
+  if (count === 0) return { status: "error", message: "No se encontró el pago.", values: result.values };
 
   revalidateAll();
   await flash("payment-updated");
-  redirect(`/pacientes/${patientId}`);
+  redirect(`/pacientes/${result.data.patientId}`);
 }
 
 export async function deletePayment(id: string): Promise<void> {

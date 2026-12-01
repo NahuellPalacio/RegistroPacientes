@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMonthRange, dateToISO, formatDate, formatLongDate, formatMonth, isoToDate, monthKey, timeSince, todayISO } from "./dates";
+import { currentMonthRange, dateToISO, formatDate, formatLongDate, formatMonth, formatMonthName, isoToDate, monthKey, monthsAround, timeSince, todayISO } from "./dates";
 
 describe("dates", () => {
   it("formatLongDate: día de la semana, día y mes", () => {
@@ -43,5 +43,15 @@ describe("dates", () => {
     expect(dateToISO(start)).toBe("2026-11-01");
     expect(dateToISO(end)).toBe("2026-12-01");
     expect(label).toBe("noviembre");
+  });
+
+  it("formatMonthName da el nombre del mes en minúscula", () => {
+    expect(formatMonthName("2026-11")).toBe("noviembre");
+    expect(formatMonthName("2027-01")).toBe("enero");
+  });
+
+  it("monthsAround cruza los cambios de año", () => {
+    expect(monthsAround("2026-12-15", 1, 2)).toEqual(["2027-01", "2026-12", "2026-11", "2026-10"]);
+    expect(monthsAround("2027-01-31", 0, 1)).toEqual(["2027-01", "2026-12"]);
   });
 });

@@ -1,13 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isoToDate } from "@/lib/dates";
-import { formValues, validationError, type FormState } from "@/lib/form";
+import { formValues, monthField, validationError, type FormState } from "@/lib/form";
 import { flash } from "@/lib/flash";
 import { revalidateAll } from "@/lib/revalidate";
 import { requireUser } from "@/lib/session";
+import { MONTH_COLOR_KEYS, type MonthColor } from "./month-colors";
 import { newPatientSchema, patientFeeSchema, patientSchema } from "./schema";
 
 export async function createPatient(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -119,4 +121,36 @@ async function syncSessionFee(tx: Prisma.TransactionClient, patientId: string) {
     select: { fee: true },
   });
   if (latest) await tx.patient.update({ where: { id: patientId }, data: { sessionFee: latest.fee } });
+}
+
+const monthColorSchema = z.object({
+  patientId: z.string().min(1),
+  month: monthField,
+  color: z.enum(MONTH_COLOR_KEYS).nullable(),
+});
+
+/**
+ * Elige el color de un mes en la ficha del paciente (null = sin color).
+ * Se llama desde la paleta del mes, sin formulario ni aviso: el cambio se ve al instante.
+ */
+export async function setMonthColor(patientId: string, month: string, color: MonthColor | null): Promise<void> {
+  const user = await requireUser();
+  const parsed = monthColorSchema.safeParse({ patientId, month, color });
+  if (!parsed.success) throw new Error("Color o mes inválido");
+  const data = parsed.data;
+
+  const patient = await db.patient.count({ where: { id: data.patientId, userId: user.id } });
+  if (patient === 0) throw new Error("No se encontró el paciente");
+
+  if (data.color === null) {
+    await db.patientMonthColor.deleteMany({ where: { userId: user.id, patientId: data.patientId, month: data.month } });
+  } else {
+    await db.patientMonthColor.upsert({
+      where: { patientId_month: { patientId: data.patientId, month: data.month } },
+      create: { userId: user.id, patientId: data.patientId, month: data.month, color: data.color },
+      update: { color: data.color },
+    });
+  }
+
+  revalidateAll();
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { BanknoteIcon, CircleEllipsisIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
-import { ChoiceGroup, type Choice } from "@/components/choice-group";
+import { ChoiceGroup } from "@/components/choice-group";
 import { errorProps, FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
@@ -12,28 +11,18 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import type { PaymentMethod } from "@/generated/prisma/enums";
 import type { PatientOption } from "@/features/patients/queries";
+import { formatMonth, monthsAround } from "@/lib/dates";
 import { initialFormState, type FormState } from "@/lib/form";
 import { centsToInput, formatARS } from "@/lib/money";
 import { NAV_BACK } from "@/lib/transitions";
-import { PAYMENT_METHOD_LABELS } from "../labels";
-
-const METHOD_ICONS: Record<PaymentMethod, Choice["icon"]> = {
-  TRANSFER: LandmarkIcon,
-  CASH: BanknoteIcon,
-  MERCADO_PAGO: SmartphoneIcon,
-  OTHER: CircleEllipsisIcon,
-};
-const METHOD_CHOICES: Choice[] = (Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((method) => ({
-  value: method,
-  label: PAYMENT_METHOD_LABELS[method],
-  icon: METHOD_ICONS[method],
-}));
+import { METHOD_CHOICES } from "../method-choices";
 
 type Defaults = {
   patientId?: string;
   date: string;
   amount?: number;
   method?: PaymentMethod;
+  forMonth?: string | null;
   notes?: string | null;
 };
 
@@ -44,6 +33,7 @@ export function PaymentForm({
   cancelHref,
   submitLabel,
   suggestBalance,
+  today,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   patients: PatientOption[];
@@ -52,6 +42,8 @@ export function PaymentForm({
   submitLabel: string;
   /** Al crear, sugiere como monto el saldo pendiente del paciente elegido. */
   suggestBalance: boolean;
+  /** Hoy ("YYYY-MM-DD"), para armar la lista de meses. */
+  today: string;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const errors = state.fieldErrors;
@@ -67,6 +59,10 @@ export function PaymentForm({
     defaults.amount !== undefined ? centsToInput(defaults.amount) : suggested(patientId),
   );
   const balance = balanceOf(patientId);
+
+  // Meses para asignar el pago: el que viene, este y los 12 anteriores (más el ya guardado, si es otro).
+  const monthOptions = monthsAround(today, 1, 12);
+  if (defaults.forMonth && !monthOptions.includes(defaults.forMonth)) monthOptions.push(defaults.forMonth);
 
   return (
     <form action={formAction} className="grid gap-5" noValidate>
@@ -102,6 +98,17 @@ export function PaymentForm({
             value={amount} onChange={(e) => setAmount(e.target.value)} {...errorProps("amount", errors)} />
         </FormField>
       </div>
+
+      <FormField label="¿A qué mes corresponde?" htmlFor="forMonth" errors={errors?.forMonth}
+        hint="Si elegís un mes, el pago cubre primero las sesiones de ese mes.">
+        <NativeSelect id="forMonth" name="forMonth" className="w-full"
+          defaultValue={value("forMonth", defaults.forMonth)} {...errorProps("forMonth", errors)}>
+          <NativeSelectOption value="">Automático: a la deuda más vieja</NativeSelectOption>
+          {monthOptions.map((key) => (
+            <NativeSelectOption key={key} value={key}>{formatMonth(key)}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </FormField>
 
       <ChoiceGroup legend="Medio de pago" name="method" choices={METHOD_CHOICES} columns={2}
         defaultValue={value("method", defaults.method ?? "TRANSFER")} errors={errors?.method} />

@@ -59,6 +59,24 @@ export function formatMonth(key: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${key.slice(0, 4)}`;
 }
 
+/** "2026-11" → "noviembre" (para frases como "Pago de noviembre"). */
+export function formatMonthName(key: string): string {
+  return monthName.format(isoToDate(`${key}-01`));
+}
+
+/**
+ * Meses alrededor de una fecha, del más nuevo al más viejo: `ahead` meses después,
+ * el mes de la fecha y `back` meses antes. "2026-11-30", 1, 2 → ["2026-12", "2026-11", "2026-10", "2026-09"].
+ */
+export function monthsAround(iso: string, ahead: number, back: number): string[] {
+  const [year, month] = iso.split("-").map(Number);
+  const keys: string[] = [];
+  for (let offset = ahead; offset >= -back; offset--) {
+    keys.push(monthKey(new Date(Date.UTC(year, month - 1 + offset, 1))));
+  }
+  return keys;
+}
+
 /**
  * Tiempo transcurrido entre dos días ("YYYY-MM-DD"), en meses calendario:
  * "hoy", "ayer", "hace 12 días", "hace 3 meses", "hace 1 año y 2 meses".

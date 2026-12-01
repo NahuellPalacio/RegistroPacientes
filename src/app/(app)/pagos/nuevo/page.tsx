@@ -33,6 +33,7 @@ export default async function NewPaymentPage(props: PageProps<"/pagos/nuevo">) {
           cancelHref={back.href}
           submitLabel="Guardar pago"
           suggestBalance
+          today={todayISO()}
         />
       )}
     </PageTransition>

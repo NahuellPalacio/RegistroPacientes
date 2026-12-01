@@ -4,10 +4,14 @@
 //   saldo = Σ valor de sesiones cobrables − Σ pagos
 // Saldo > 0: el paciente debe. Saldo < 0: tiene saldo a favor.
 //
-// Para mostrar qué sesiones siguen impagas, los pagos se aplican a las sesiones
-// más viejas primero (FIFO).
+// Para mostrar qué sesiones siguen impagas, los pagos se reparten así:
+//   1. Un pago con mes asignado (`forMonth`) cubre primero las sesiones de ese mes.
+//   2. Lo que sobra de esos pagos y los pagos sin mes se aplican a las sesiones
+//      más viejas primero (FIFO).
+// El saldo total no depende del reparto: solo cambia qué sesiones figuran pagas.
 
 import type { AppointmentStatus } from "@/generated/prisma/enums";
+import { monthKey } from "@/lib/dates";
 
 export type AppointmentLike = {
   id: string;
@@ -52,40 +56,67 @@ export function computeBalance(
   return { charged, paid, balance: charged - paid };
 }
 
+export type PaymentLike = {
+  amount: number;
+  /** Mes al que corresponde ("YYYY-MM"), o null/undefined para la deuda más vieja. */
+  forMonth?: string | null;
+};
+
 /**
- * Reparte el total pagado entre las sesiones cobrables, de la más vieja a la más nueva.
+ * Reparte los pagos entre las sesiones cobrables: los que tienen mes asignado cubren
+ * primero ese mes; el resto, de la sesión más vieja a la más nueva.
  * Devuelve las sesiones en el mismo orden en que llegaron, con lo cubierto y lo pendiente
  * de cada una, y el sobrante (`credit`) si se pagó de más.
  */
 export function allocatePayments<T extends AppointmentLike>(
   appointments: T[],
-  totalPaid: number,
+  payments: PaymentLike[],
 ): { items: AllocatedAppointment<T>[]; credit: number } {
-  const byOldest = [...appointments].sort(
-    (a, b) =>
-      a.date.getTime() - b.date.getTime() ||
-      (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0) ||
-      a.id.localeCompare(b.id),
-  );
+  const byOldest = appointments
+    .filter((a) => isChargeable(a.status))
+    .sort(
+      (a, b) =>
+        a.date.getTime() - b.date.getTime() ||
+        (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0) ||
+        a.id.localeCompare(b.id),
+    );
+  const covered = new Map(byOldest.map((a) => [a.id, 0]));
 
-  let remaining = Math.max(totalPaid, 0);
-  const allocated = new Map<string, AllocatedAppointment<T>>();
-
-  for (const appt of byOldest) {
-    if (!isChargeable(appt.status)) {
-      allocated.set(appt.id, { ...appt, covered: 0, pending: 0, coverage: "NOT_CHARGED" });
-      continue;
+  /** Aplica `available` a las sesiones dadas (en orden) y devuelve lo que sobra. */
+  const cover = (sessions: T[], available: number) => {
+    for (const appt of sessions) {
+      if (available <= 0) break;
+      const used = Math.min(appt.fee - covered.get(appt.id)!, available);
+      covered.set(appt.id, covered.get(appt.id)! + used);
+      available -= used;
     }
-    const covered = Math.min(appt.fee, remaining);
-    remaining -= covered;
-    const pending = appt.fee - covered;
-    const coverage: CoverageState =
-      pending === 0 ? "PAID" : covered === 0 ? "UNPAID" : "PARTIAL";
-    allocated.set(appt.id, { ...appt, covered, pending, coverage });
+    return available;
+  };
+
+  // Pagos sin mes: van directo al reparto general.
+  let pool = 0;
+  const byMonth = new Map<string, number>();
+  for (const { amount, forMonth } of payments) {
+    const value = Math.max(amount, 0);
+    if (forMonth) byMonth.set(forMonth, (byMonth.get(forMonth) ?? 0) + value);
+    else pool += value;
   }
 
+  // 1. Cada mes asignado cubre sus propias sesiones; lo que sobra pasa al reparto general.
+  for (const [month, amount] of byMonth) {
+    pool += cover(byOldest.filter((a) => monthKey(a.date) === month), amount);
+  }
+  // 2. Reparto general: la deuda más vieja primero.
+  const credit = cover(byOldest, pool);
+
   return {
-    items: appointments.map((a) => allocated.get(a.id)!),
-    credit: remaining,
+    items: appointments.map((appt): AllocatedAppointment<T> => {
+      if (!isChargeable(appt.status)) return { ...appt, covered: 0, pending: 0, coverage: "NOT_CHARGED" };
+      const paid = covered.get(appt.id)!;
+      const pending = appt.fee - paid;
+      const coverage: CoverageState = pending === 0 ? "PAID" : paid === 0 ? "UNPAID" : "PARTIAL";
+      return { ...appt, covered: paid, pending, coverage };
+    }),
+    credit,
   };
 }

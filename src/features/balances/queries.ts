@@ -64,7 +64,7 @@ export async function getPatientLedger(userId: string, patientId: string) {
   ]);
 
   const paid = payments.reduce((sum, p) => sum + p.amount, 0);
-  const { items, credit } = allocatePayments(appointments, paid);
+  const { items, credit } = allocatePayments(appointments, payments);
   const charged = items.reduce((sum, a) => sum + (a.coverage === "NOT_CHARGED" ? 0 : a.fee), 0);
 
   return {

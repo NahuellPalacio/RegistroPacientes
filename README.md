@@ -7,9 +7,9 @@ App para registrar pacientes, sesiones y pagos de un consultorio de psicología,
 - **Pacientes**: alta, edición, búsqueda y archivado (sin perder el historial).
 - **Valor por sesión**: cada paciente tiene su valor y su historial de actualizaciones. La ficha muestra cuánto se le cobra hoy, la fecha de la última actualización y el valor anterior (con el % de aumento).
 - **Sesiones**: se registran con fecha, valor (sugerido según el valor que regía en esa fecha) y estado: asistió, ausente sin aviso (se cobra) o cancelada (no se cobra).
-- **Pagos**: monto sugerido igual al saldo pendiente, medio de pago (transferencia, efectivo, Mercado Pago u otro). Se aceptan pagos parciales o pagos que cubren varias sesiones.
-- **Saldos**: cuenta corriente por paciente. Muestra qué sesiones están impagas o pagadas en parte, y el saldo a favor si pagó de más.
-- **Mes a mes**: en la ficha de cada paciente, el total de cada mes, cuánto está pagado, cuánto falta y los pagos recibidos, con el detalle de sus movimientos.
+- **Pagos**: monto sugerido igual al saldo pendiente, medio de pago (transferencia, efectivo, Mercado Pago u otro) y, si se quiere, el mes al que corresponde. Se aceptan pagos parciales o pagos que cubren varias sesiones.
+- **Saldos**: cuenta corriente por paciente. Muestra qué sesiones están impagas o pagadas en parte, y el saldo a favor si pagó de más. Un pago con mes cubre primero las sesiones de ese mes; los pagos sin mes van a la deuda más vieja.
+- **Mes a mes**: en la ficha de cada paciente, el total de cada mes, cuánto está pagado, cuánto falta y los pagos del mes, con el detalle de sus movimientos. Cada mes con deuda tiene su botón para registrar el pago de ese mes, y cada mes se puede pintar de un color para distinguirlo.
 - **Inicio**: total por cobrar, lo cobrado y las sesiones del mes, y la lista de pacientes con deuda.
 - **Pensada para el celular**: botones y campos grandes, avisos al guardar ("Sesión registrada"), confirmación antes de borrar o archivar, y animaciones suaves al cambiar de pantalla (se desactivan si el celular tiene activado "reducir movimiento").
 

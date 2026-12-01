@@ -20,7 +20,7 @@ import { MonthlyHistory } from "@/features/balances/components/monthly-history";
 import { getPatientLedger } from "@/features/balances/queries";
 import { setPatientActive } from "@/features/patients/actions";
 import { FeeCard } from "@/features/patients/components/fee-card";
-import { fullName, getPatient, getPatientFees } from "@/features/patients/queries";
+import { fullName, getMonthColors, getPatient, getPatientFees } from "@/features/patients/queries";
 import { formatARS } from "@/lib/money";
 import { requireUser } from "@/lib/session";
 import { NAV_FORWARD } from "@/lib/transitions";
@@ -31,10 +31,11 @@ export const metadata: Metadata = { title: "Paciente" };
 export default async function PatientPage(props: PageProps<"/pacientes/[id]">) {
   const user = await requireUser();
   const { id } = await props.params;
-  const [patient, fees, ledger] = await Promise.all([
+  const [patient, fees, ledger, monthColors] = await Promise.all([
     getPatient(user.id, id),
     getPatientFees(user.id, id),
     getPatientLedger(user.id, id),
+    getMonthColors(user.id, id),
   ]);
   if (!patient) notFound();
 
@@ -123,7 +124,7 @@ export default async function PatientPage(props: PageProps<"/pacientes/[id]">) {
 
       <section className="grid gap-3" aria-labelledby="mes-a-mes">
         <h2 id="mes-a-mes" className="text-lg font-semibold tracking-tight">Mes a mes</h2>
-        <MonthlyHistory months={ledger.months} />
+        <MonthlyHistory patientId={id} months={ledger.months} colors={monthColors} />
       </section>
 
       <div className="flex justify-end">

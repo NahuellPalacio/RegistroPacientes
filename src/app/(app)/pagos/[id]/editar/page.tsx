@@ -7,7 +7,7 @@ import { fullName, listPatientOptions } from "@/features/patients/queries";
 import { deletePayment, updatePayment } from "@/features/payments/actions";
 import { PaymentForm } from "@/features/payments/components/payment-form";
 import { getPayment } from "@/features/payments/queries";
-import { dateToISO } from "@/lib/dates";
+import { dateToISO, todayISO } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Editar pago" };
@@ -32,11 +32,13 @@ export default async function EditPaymentPage(props: PageProps<"/pagos/[id]/edit
             date: dateToISO(payment.date),
             amount: payment.amount,
             method: payment.method,
+            forMonth: payment.forMonth,
             notes: payment.notes,
           }}
           cancelHref={backHref}
           submitLabel="Guardar cambios"
           suggestBalance={false}
+          today={todayISO()}
         />
       </div>
       <div className="border-t pt-6">
