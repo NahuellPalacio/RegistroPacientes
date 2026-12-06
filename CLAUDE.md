@@ -30,7 +30,7 @@ npm run user:prod -- create | password | list  # lo mismo en PRODUCCIÓN: pide p
 - `src/features/balances/monthly.ts`: resumen mes a mes de un paciente (`summarizeByMonth`): total de las sesiones del mes, cuánto está pagado (según la asignación anterior), cuánto falta y los pagos del mes (los asignados a ese mes, o recibidos en el mes si no tienen mes).
 - `src/features/patients/fees.ts`: lógica pura del historial de valores (`feeOn`: valor vigente en una fecha). Se usa también en el formulario de sesión.
 - `src/features/patients/month-colors.ts`: paleta de colores para los meses de la ficha (`PatientMonthColor`, uno por paciente y mes; sin fila = sin color). Se eligen con `MonthColorPicker` y se guardan con `setMonthColor` (optimista, sin aviso).
-- `src/lib/`: `db.ts` (Prisma singleton), `auth.ts`, `session.ts` (`requireUser()`), `money.ts`, `dates.ts`, `form.ts`, `flash.ts` (avisos después de guardar), `transitions.ts` (tipos de transición para los links).
+- `src/lib/`: `db.ts` (Prisma singleton), `auth.ts`, `session.ts` (`requireUser()`), `money.ts`, `dates.ts`, `form.ts`, `flash.ts` (avisos después de guardar), `transitions.ts` (tipos de transición para los links), `rate-limit.ts` + `rate-limit-policy.ts` (límite de intentos de login; la política es pura y tiene tests).
 - `src/components/`: piezas compartidas de la interfaz (`PageTransition`, `ConfirmActionButton`, `ChoiceGroup`, `EmptyState`, `PatientAvatar`, `Toaster`…). `components/ui/` es de shadcn.
 - `src/app/(app)/`: páginas privadas. `src/app/(auth)/login`: login.
 
@@ -47,12 +47,15 @@ npm run user:prod -- create | password | list  # lo mismo en PRODUCCIÓN: pide p
 ## Convenciones de código
 
 - **Toda consulta filtra por `userId`.** Las páginas y actions llaman a `requireUser()`. Las mutaciones usan `updateMany` / `deleteMany` con `{ id, userId }` para no tocar datos ajenos. Las queries reciben `userId` explícito.
+- **Un id que llega como argumento de una Server Action (`.bind`) se valida con `isId()`** (`src/lib/form.ts`) antes de usarlo en un `where`: lo manda el navegador y puede ser cualquier cosa, hasta un objeto con operadores de Prisma (`{ not: "" }` borraría todo lo de la cuenta).
 - **Server Actions**: `requireUser()` → validar con Zod (`formValues` + `validationError`) → Prisma → `revalidateAll()` → `await flash("código")` → `redirect`. Devuelven `FormState` para `useActionState`. Los textos de los avisos están en `src/lib/flash-messages.ts`; `<FlashToasts>` los muestra en la pantalla siguiente. Las acciones que se usan desde un diálogo no redirigen: devuelven `{ status: "success" }` y el cliente llama a `notifyFlash()` (ver `MonthPaymentDialog`).
 - **Cache Components**: leer sesión, `params` o `searchParams` solo dentro de un `<Suspense>`. Las páginas de `(app)` quedan cubiertas por `(app)/loading.tsx`; el layout `(app)/layout.tsx` es estático y no debe leer la sesión. Un componente con `usePathname` va dentro de `<Suspense>` (ver `MainNav`).
 - **Error boundaries** (`error.tsx`) reciben `{ error: unknown, retry }` (ya no `reset`).
 - **Prisma 7**: el config es `prisma7.config.ts`. El cliente se genera en `src/generated/prisma` (no se versiona; `postinstall` lo genera). Importar de `@/generated/prisma/client`. Los enums de `@/generated/prisma/enums` se pueden usar en Client Components.
 - **shadcn base-nova**: `Button` no tiene `asChild`. Para links con estilo de botón usar `LinkButton` (`src/components/link-button.tsx`), no `buttonVariants` directo en un `Link` (rompe el borde de `outline`).
 - `proxy.ts` (ex-middleware) solo hace una redirección rápida mirando la cookie; el control real es `requireUser()`.
+- **No hay ruta HTTP de Better Auth** (`/api/auth`): login, logout y lectura de sesión van por `auth.api` en el servidor. Por eso el límite de intentos de login es propio (`src/lib/rate-limit.ts`, tabla `login_attempt`, por email y por IP): el de Better Auth solo corre en su router HTTP y en serverless un contador en memoria no sirve.
+- **Headers de seguridad** en `next.config.ts` (CSP chica: `frame-ancestors`, `base-uri`, `form-action`, `object-src`; sin nonce porque choca con Cache Components).
 
 ## Interfaz y movimiento
 
