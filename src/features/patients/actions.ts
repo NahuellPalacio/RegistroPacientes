@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isoToDate } from "@/lib/dates";
-import { formValues, monthField, validationError, type FormState } from "@/lib/form";
+import { formValues, isId, monthField, validationError, type FormState } from "@/lib/form";
 import { flash } from "@/lib/flash";
 import { revalidateAll } from "@/lib/revalidate";
 import { requireUser } from "@/lib/session";
@@ -41,6 +41,7 @@ export async function updatePatient(
 ): Promise<FormState> {
   const user = await requireUser();
   const values = formValues(formData);
+  if (!isId(id)) return { status: "error", message: "No se encontró el paciente.", values };
   const parsed = patientSchema.safeParse(values);
   if (!parsed.success) return validationError(parsed.error, values);
 
@@ -56,6 +57,7 @@ export async function updatePatient(
 /** Archivar oculta al paciente de las listas sin borrar su historial. */
 export async function setPatientActive(id: string, active: boolean): Promise<void> {
   const user = await requireUser();
+  if (!isId(id) || typeof active !== "boolean") return;
   const { count } = await db.patient.updateMany({ where: { id, userId: user.id }, data: { active } });
   revalidateAll();
   if (count > 0) await flash(active ? "patient-restored" : "patient-archived");
@@ -76,6 +78,7 @@ export async function addPatientFee(
   const parsed = patientFeeSchema.safeParse(values);
   if (!parsed.success) return validationError(parsed.error, values);
 
+  if (!isId(patientId)) return { status: "error", message: "No se encontró el paciente.", values };
   const patient = await db.patient.findFirst({ where: { id: patientId, userId: user.id }, select: { id: true } });
   if (!patient) return { status: "error", message: "No se encontró el paciente.", values };
 
@@ -98,6 +101,7 @@ export async function addPatientFee(
 /** Borra un valor del historial (por ejemplo, uno cargado por error). Siempre queda al menos uno. */
 export async function deletePatientFee(id: string): Promise<void> {
   const user = await requireUser();
+  if (!isId(id)) return;
   const entry = await db.patientFee.findFirst({ where: { id, userId: user.id }, select: { patientId: true } });
   if (!entry) return;
 
@@ -124,7 +128,7 @@ async function syncSessionFee(tx: Prisma.TransactionClient, patientId: string) {
 }
 
 const monthColorSchema = z.object({
-  patientId: z.string().min(1),
+  patientId: z.cuid(),
   month: monthField,
   color: z.enum(MONTH_COLOR_KEYS).nullable(),
 });

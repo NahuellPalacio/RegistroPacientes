@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { isoToDate } from "@/lib/dates";
-import { formValues, validationError, type FormState } from "@/lib/form";
+import { formValues, isId, validationError, type FormState } from "@/lib/form";
 import { flash } from "@/lib/flash";
 import { revalidateAll } from "@/lib/revalidate";
 import { requireUser } from "@/lib/session";
@@ -48,6 +48,7 @@ export async function updateAppointment(
     return { status: "error", message: "No se encontró el paciente.", values };
   }
 
+  if (!isId(id)) return { status: "error", message: "No se encontró la sesión.", values };
   const { count } = await db.appointment.updateMany({
     where: { id, userId: user.id },
     data: { ...rest, patientId, date: isoToDate(date) },
@@ -61,6 +62,7 @@ export async function updateAppointment(
 
 export async function deleteAppointment(id: string): Promise<void> {
   const user = await requireUser();
+  if (!isId(id)) redirect("/pacientes");
   const appointment = await db.appointment.findFirst({
     where: { id, userId: user.id },
     select: { patientId: true },
