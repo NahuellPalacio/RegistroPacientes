@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { CalendarPlusIcon, ChevronRightIcon, CircleCheckBigIcon, WalletIcon } from "lucide-react";
+import { CalendarPlusIcon, ChevronRightIcon, CircleCheckBigIcon, MonitorSmartphoneIcon, WalletIcon } from "lucide-react";
 import { BalanceBadge } from "@/components/balance-badge";
+import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { EmptyState } from "@/components/empty-state";
 import { LinkButton } from "@/components/link-button";
 import { PageTransition } from "@/components/page-transition";
 import { PatientAvatar } from "@/components/patient-avatar";
 import { Card } from "@/components/ui/card";
+import { logoutEverywhere } from "@/features/auth/actions";
 import { getDashboardSummary } from "@/features/balances/queries";
 import { fullName } from "@/features/patients/queries";
 import { formatLongDate, todayISO } from "@/lib/dates";
@@ -87,6 +89,23 @@ export default async function HomePage() {
             </ul>
           </Card>
         )}
+      </section>
+
+      {/* Para un celular perdido o una compu ajena: cierra esta sesión y todas las demás. */}
+      <section className="flex justify-center pt-2">
+        <ConfirmActionButton
+          action={logoutEverywhere}
+          variant="ghost"
+          destructive={false}
+          icon={MonitorSmartphoneIcon}
+          title="¿Cerrar sesión en todos los dispositivos?"
+          description="Sirve si perdiste el celular o dejaste la sesión abierta en otra compu. Vas a tener que ingresar de nuevo en cada uno."
+          confirmLabel="Cerrar todas"
+          className="h-10 w-auto text-sm text-muted-foreground"
+        >
+          <MonitorSmartphoneIcon aria-hidden />
+          Cerrar sesión en todos los dispositivos
+        </ConfirmActionButton>
       </section>
     </PageTransition>
   );

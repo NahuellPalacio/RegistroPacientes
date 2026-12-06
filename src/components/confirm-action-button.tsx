@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { ArchiveIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, Loader2Icon, Trash2Icon, type LucideIcon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -32,6 +32,7 @@ export function ConfirmActionButton({
   variant = "destructive",
   className,
   label,
+  icon,
 }: {
   action: () => Promise<void>;
   /** Pregunta del diálogo, por ejemplo "¿Eliminar esta sesión?". */
@@ -48,9 +49,11 @@ export function ConfirmActionButton({
   className?: string;
   /** Texto para lectores de pantalla, si el botón es solo un ícono. */
   label?: string;
+  /** Ícono del diálogo. Por defecto: tacho si es destructivo, caja si no. */
+  icon?: LucideIcon;
 }) {
   const [open, setOpen] = useState(false);
-  const Icon = destructive ? Trash2Icon : ArchiveIcon;
+  const Icon = icon ?? (destructive ? Trash2Icon : ArchiveIcon);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>

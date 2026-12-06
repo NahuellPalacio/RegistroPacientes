@@ -5,9 +5,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import type { FormState } from "@/lib/form";
 import { clearLoginFailures, clientIp, loginRetryAfterMs, registerLoginFailure } from "@/lib/rate-limit";
 import { formatWait } from "@/lib/rate-limit-policy";
+import { requireUser } from "@/lib/session";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email({ error: "Email inválido" })),
@@ -57,3 +59,13 @@ export async function logout(): Promise<void> {
   redirect("/login");
 }
 
+/**
+ * Cierra todas las sesiones de la cuenta: este dispositivo y cualquier otro. Para un celular
+ * perdido o una compu ajena donde quedó la sesión abierta.
+ */
+export async function logoutEverywhere(): Promise<void> {
+  const user = await requireUser();
+  await auth.api.signOut({ headers: await headers() });
+  await db.session.deleteMany({ where: { userId: user.id } });
+  redirect("/login");
+}
