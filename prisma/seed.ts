@@ -11,9 +11,16 @@ import { createPrismaClient } from "../src/lib/prisma-client";
 const DEMO_EMAIL = "demo@sistemaile.local";
 const DEMO_PASSWORD = "demo-demo-123";
 
-const url = process.env.DATABASE_URL ?? "";
-if (!/localhost|127\.0\.0\.1/.test(url)) {
-  console.error("✖ El seed solo se corre contra una base local (DATABASE_URL con localhost).");
+// Solo contra una base local: se mira el host de la URL, no el texto entero (que podría tener
+// "localhost" en la contraseña o en el nombre de la base).
+let host = "";
+try {
+  host = new URL(process.env.DATABASE_URL ?? "").hostname;
+} catch {
+  host = "";
+}
+if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+  console.error("✖ El seed solo se corre contra una base local (DATABASE_URL con host localhost).");
   process.exit(1);
 }
 

@@ -36,6 +36,42 @@ async function ask(question: string) {
   return answer;
 }
 
+/** Pregunta sin mostrar lo que se escribe (contraseñas). Sin terminal interactiva, pregunta normal. */
+async function askHidden(question: string) {
+  if (!input.isTTY) return ask(question);
+  output.write(question);
+  return new Promise<string>((resolve, reject) => {
+    const wasRaw = input.isRaw;
+    input.setRawMode(true);
+    input.resume();
+    input.setEncoding("utf8");
+    let value = "";
+    const done = () => {
+      input.off("data", onData);
+      input.setRawMode(wasRaw);
+      input.pause();
+      output.write("\n");
+    };
+    const onData = (chunk: string) => {
+      for (const ch of chunk) {
+        if (ch === "\r" || ch === "\n") {
+          done();
+          resolve(value.trim());
+          return;
+        }
+        if (ch === "\u0003") {
+          done();
+          reject(new Error("Cancelado. No se modificó nada."));
+          return;
+        }
+        if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1);
+        else value += ch;
+      }
+    };
+    input.on("data", onData);
+  });
+}
+
 async function confirm(question: string) {
   if (skipConfirm) return;
   const answer = (await ask(`${question} (s/n): `)).toLowerCase();
@@ -77,7 +113,10 @@ async function resolveTarget(): Promise<Target> {
 
   const info = parseUrl(process.env.DATABASE_URL ?? "");
   if (!info) throw new Error("Falta una DATABASE_URL válida en el .env.");
-  return { label: info.local ? "LOCAL (tu compu)" : "REMOTA (no es la local)", ...info };
+  if (!info.local) {
+    throw new Error("La DATABASE_URL del .env no es local. Para una base remota usá --prod, que pide la URL y confirma antes de escribir.");
+  }
+  return { label: "LOCAL (tu compu)", ...info };
 }
 
 async function countUsers(prisma: PrismaClient) {
@@ -119,7 +158,7 @@ async function askEmail(question: string) {
 
 async function askPassword(prisma: PrismaClient) {
   const min = baseAuthOptions(prisma).emailAndPassword.minPasswordLength;
-  const password = process.env.NEW_PASSWORD ?? (await ask(`Contraseña (mínimo ${min} caracteres): `));
+  const password = process.env.NEW_PASSWORD ?? (await askHidden(`Contraseña (mínimo ${min} caracteres): `));
   if (password.length < min) throw new Error(`La contraseña tiene que tener al menos ${min} caracteres.`);
   return password;
 }
