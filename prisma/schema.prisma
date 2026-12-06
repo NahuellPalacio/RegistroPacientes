@@ -209,3 +209,17 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
+// ─── Seguridad ──────────────────────────────────────────────────────────────
+
+/// Intentos fallidos de inicio de sesión, por email ("email:…") y por IP ("ip:…"),
+/// para frenar la fuerza bruta. Ver src/lib/rate-limit.ts. Los registros viejos se borran solos.
+model LoginAttempt {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@map("login_attempt")
+}
