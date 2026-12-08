@@ -97,7 +97,7 @@ export default async function HomePage() {
           action={logoutEverywhere}
           variant="ghost"
           destructive={false}
-          icon={MonitorSmartphoneIcon}
+          icon={<MonitorSmartphoneIcon aria-hidden />}
           title="¿Cerrar sesión en todos los dispositivos?"
           description="Sirve si perdiste el celular o dejaste la sesión abierta en otra compu. Vas a tener que ingresar de nuevo en cada uno."
           confirmLabel="Cerrar todas"
