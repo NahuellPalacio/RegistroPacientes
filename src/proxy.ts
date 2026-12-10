@@ -12,8 +12,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Todo excepto: login, API de auth, archivos de Next, íconos y manifest.
+  // Todo excepto: login, archivos de Next, íconos y manifest. No hay API HTTP de autenticación:
+  // login y logout son Server Actions y la sesión se lee en el servidor (src/lib/session.ts).
   matcher: [
-    "/((?!login|api/auth|_next/static|_next/image|icons/|favicon.ico|icon|apple-icon|manifest.webmanifest).*)",
+    "/((?!login|_next/static|_next/image|icons/|favicon.ico|icon|apple-icon|manifest.webmanifest).*)",
   ],
 };

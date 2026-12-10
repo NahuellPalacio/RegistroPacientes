@@ -7,6 +7,8 @@ const DAY = 60 * 60 * 24;
 
 export function baseAuthOptions(prisma: PrismaClient) {
   return {
+    // URL pública de la app: define el dominio de las cookies y si son `secure`. Explícita, no por magia de entorno.
+    baseURL: process.env.BETTER_AUTH_URL,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     emailAndPassword: {
       enabled: true,

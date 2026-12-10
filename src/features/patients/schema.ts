@@ -7,7 +7,7 @@ export const patientSchema = z.object({
   lastName: z.string().trim().min(1, "Ingresá el apellido").max(80, "Máximo 80 caracteres"),
   phone: optionalText(40),
   email: z
-    .union([z.literal(""), z.email({ error: "Email inválido" })])
+    .union([z.literal(""), z.email({ error: "Email inválido" }).max(254, "Email demasiado largo")])
     .optional()
     .transform((v) => (v ? v : null)),
   notes: optionalText(1000),

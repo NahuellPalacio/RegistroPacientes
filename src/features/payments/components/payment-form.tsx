@@ -113,7 +113,8 @@ export function PaymentForm({
       <ChoiceGroup legend="Medio de pago" name="method" choices={METHOD_CHOICES} columns={2}
         defaultValue={value("method", defaults.method ?? "TRANSFER")} errors={errors?.method} />
 
-      <FormField label="Notas (opcional)" htmlFor="notes" errors={errors?.notes}>
+      <FormField label="Notas (opcional)" htmlFor="notes" errors={errors?.notes}
+        hint="Solo datos administrativos. No anotar información clínica.">
         <Textarea id="notes" name="notes" rows={2}
           defaultValue={value("notes", defaults.notes)} {...errorProps("notes", errors)} />
       </FormField>

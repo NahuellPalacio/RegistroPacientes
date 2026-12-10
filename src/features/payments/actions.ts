@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { isoToDate } from "@/lib/dates";
-import { formValues, validationError, type FormState } from "@/lib/form";
+import { formValues, isId, validationError, type FormState } from "@/lib/form";
 import { flash } from "@/lib/flash";
 import { revalidateAll } from "@/lib/revalidate";
 import { requireUser } from "@/lib/session";
@@ -65,6 +65,7 @@ export async function updatePayment(
   const user = await requireUser();
   const result = await parsePayment(user.id, formData);
   if (result.error) return result.error;
+  if (!isId(id)) return { status: "error", message: "No se encontró el pago.", values: result.values };
 
   const { count } = await db.payment.updateMany({
     where: { id, userId: user.id },
@@ -79,6 +80,7 @@ export async function updatePayment(
 
 export async function deletePayment(id: string): Promise<void> {
   const user = await requireUser();
+  if (!isId(id)) redirect("/pacientes");
   const payment = await db.payment.findFirst({
     where: { id, userId: user.id },
     select: { patientId: true },

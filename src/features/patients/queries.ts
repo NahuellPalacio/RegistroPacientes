@@ -18,7 +18,8 @@ export async function listPatients(
   userId: string,
   { query = "", includeArchived = false }: { query?: string; includeArchived?: boolean } = {},
 ) {
-  const terms = query.trim().split(/\s+/).filter(Boolean);
+  // Tope de largo y de palabras: cada palabra agrega dos condiciones ILIKE a la consulta.
+  const terms = query.trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 5);
   const where: Prisma.PatientWhereInput = {
     userId,
     ...(includeArchived ? {} : { active: true }),

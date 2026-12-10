@@ -32,6 +32,7 @@ export function ConfirmActionButton({
   variant = "destructive",
   className,
   label,
+  icon,
 }: {
   action: () => Promise<void>;
   /** Pregunta del diálogo, por ejemplo "¿Eliminar esta sesión?". */
@@ -48,9 +49,14 @@ export function ConfirmActionButton({
   className?: string;
   /** Texto para lectores de pantalla, si el botón es solo un ícono. */
   label?: string;
+  /**
+   * Ícono del diálogo, ya armado: `icon={<MonitorSmartphoneIcon aria-hidden />}`. Va como elemento y no
+   * como componente porque este botón es de cliente y una página de servidor no le puede pasar funciones.
+   * Por defecto: tacho si es destructivo, caja si no.
+   */
+  icon?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const Icon = destructive ? Trash2Icon : ArchiveIcon;
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -62,7 +68,7 @@ export function ConfirmActionButton({
       <AlertDialogContent className="shadow-float data-[size=default]:max-w-[min(24rem,calc(100%-2rem))]">
         <AlertDialogHeader>
           <AlertDialogMedia className={destructive ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}>
-            <Icon aria-hidden />
+            {icon ?? (destructive ? <Trash2Icon aria-hidden /> : <ArchiveIcon aria-hidden />)}
           </AlertDialogMedia>
           <AlertDialogTitle className="text-lg">{title}</AlertDialogTitle>
           {description ? <AlertDialogDescription className="text-base">{description}</AlertDialogDescription> : null}

@@ -76,6 +76,15 @@ export const notFutureDateField = isoDateField.refine((date) => date <= todayISO
 
 export const idField = z.string().min(1, "Elegí una opción");
 
+/**
+ * Id (cuid) que llega como argumento de una Server Action, por ejemplo con `.bind`.
+ * Lo manda el navegador, así que puede ser cualquier cosa (hasta un objeto con operadores
+ * de Prisma): antes de usarlo en un `where`, confirmar que es un id de verdad.
+ */
+export function isId(value: unknown): value is string {
+  return z.cuid().safeParse(value).success;
+}
+
 /** Mes como "YYYY-MM". */
 export const monthField = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido");
 
