@@ -19,7 +19,7 @@
     "user:prod": "tsx scripts/user.ts --prod",
     "icons": "tsx scripts/generate-icons.tsx",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build"
+    "vercel-build": "prisma generate && node scripts/migrate-deploy.mjs && next build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

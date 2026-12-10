@@ -38,8 +38,9 @@ Otros comandos: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`
 4. En **Settings → Environment Variables** agregar:
    - `BETTER_AUTH_SECRET`: un valor nuevo (no el de desarrollo). Generarlo con `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
    - `BETTER_AUTH_URL`: la URL de la app, por ejemplo `https://sistema-ile.vercel.app`.
+   - `PRODUCTION_DB_HOST`: el host de la base de producción, sin usuario ni contraseña (lo que va entre `@` y `/` en `DATABASE_URL_UNPOOLED`, algo como `ep-….neon.tech`), con alcance **Production y Preview**. Lo usa `scripts/migrate-deploy.mjs`: si un deploy de preview apunta a esa base, el build se corta en vez de migrarla.
    - **No** definir `DATABASE_POOL_MAX` (es solo para la base local).
-5. Deployar. El script `vercel-build` aplica las migraciones automáticamente.
+5. Deployar. El script `vercel-build` aplica las migraciones automáticamente en producción. En un preview migra solo si tiene su propia base; sin `PRODUCTION_DB_HOST` no migra.
 6. Crear la cuenta de acceso **en la base de producción** (desde la carpeta del proyecto, en cualquier terminal):
    ```bash
    npm run user:prod -- create
